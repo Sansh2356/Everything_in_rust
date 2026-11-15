@@ -560,6 +560,7 @@ ll rec(ll level, ll sum_till_now, ll capacity, vector<pair<ll, ll>> values, vect
     // save and return
     return dp[level][sum_till_now] = ans;
 }
+
 int resilientSubarray(vector<int> &nums, int k)
 {
 }
@@ -568,17 +569,197 @@ int resilientSubarray(vector<int> &nums, int k)
 void pappu_and_words()
 {
 }
+
+ll climbing_stairs(ll current_step, ll n, ll m, vector<ll> &dp)
+{
+    // pruning
+    if (current_step > n)
+    {
+        return 0;
+    }
+    // base case
+    if (current_step == n)
+    {
+        return 1;
+    }
+
+    // cache and check
+    if (dp[current_step] != -1)
+    {
+        return dp[current_step];
+    }
+    // compute
+    ll ans = 1e9;
+    for (ll x = 1; x <= m; x++)
+    {
+        if (((current_step + x) <= n))
+        {
+            ans = 1 + min(ans, climbing_stairs(current_step + x, n, m, dp));
+        }
+    }
+    // save and return
+    return dp[current_step] = ans;
+}
+/*
+    Form 1 and state formulation will be -:
+    dp(index,prev_activity from A,B and C) = the state from [0 ... index-1] represents
+    the pre computed state of maximum possible happiness present by taking n number of
+    activities from [0...index-1] .
+
+    transitions will be take or no_take for each activity .
+
+*/
+int vacation(int idx, int n, char previous_activity, vector<vector<int>> &activities, vector<vector<int>> &dp)
+{
+    // no pruning required .
+
+    // base case
+    if (idx >= n)
+    {
+        return 0;
+    }
+    // cache
+    // leaving the first initialized element 'X' that will fall outside
+    // the memory bounds of dp .
+    if (idx != 0 && dp[idx][(int)previous_activity - 'A'] != -1)
+    {
+        return dp[idx][(int)previous_activity - 'A'];
+    }
+    // compute
+    int ans = 0;
+    for (int x = 0; x < activities[idx].size(); x++)
+    {
+        // taking only if previous is not same
+        char ch = 'X';
+        if (x == 0)
+            ch = 'A';
+        else if (x == 1)
+            ch = 'B';
+        else
+        {
+            ch = 'C';
+        }
+        if (previous_activity != ch)
+        {
+            // taking or not taking this score and moving forward .
+            ans = max(ans, activities[idx][x] + vacation(idx + 1, n, ch, activities, dp));
+        }
+    }
+    // save and return
+    if (previous_activity != 'X')
+    {
+        dp[idx][(int)previous_activity - 'A'] = ans;
+    }
+    return ans;
+}
+int rec(int idx, vector<int> &arr, int curr_sum, int target, vector<vector<int>> &dp)
+{
+    // pruning not possible anymore .
+    if (curr_sum > target)
+        return 0;
+    if (idx >= arr.size())
+    {
+        if (curr_sum == target)
+        {
+            // if possible
+            return 1;
+        }
+        // not possible
+        return 0;
+    }
+    int ans = 0;
+    if ((curr_sum + arr[idx] <= target))
+    {
+        ans |= rec(idx + 1, arr, curr_sum + arr[idx], target, dp);
+    }
+    ans |= rec(idx + 1, arr, curr_sum, target, dp);
+    return ans;
+}
+vector<int> valid_subset;
+void generate_subset(int idx, int curr_sum, vector<int> &arr, int target, vector<vector<int>> &dp)
+{
+    if (idx >= arr.size())
+    {
+        // subset is completed .
+        return;
+    }
+    else
+    {
+        int nt = rec(idx + 1, arr, curr_sum, target, dp);
+        int take = rec(idx + 1, arr, curr_sum + arr[idx], target, dp);
+        if (nt)
+        {
+            generate_subset(idx + 1, curr_sum, arr, target, dp);
+        }
+        else
+        {
+            valid_subset.push_back(arr[idx]);
+            generate_subset(idx + 1, curr_sum + arr[idx], arr, target, dp);
+        }
+    }
+}
+vector<vector<int>> subset_queries(vector<int> &arr, vector<int> &queries)
+{
+    // Write code here.
+    vector<vector<int>> ans;
+    vector<vector<int>> dp(arr.size() + 1, vector<int>(1e5, -1));
+    for (int x = 0; x < queries.size(); x++)
+    {
+        bool val = rec(0, arr, 0, queries[x], dp);
+        if (!val)
+            ans.push_back({-1});
+        else
+        {
+            generate_subset(0, 0, arr, queries[x], dp);
+            ans.push_back(valid_subset);
+            for (auto i : valid_subset)
+            {
+                cout << i << " ";
+            }
+            // cout << "Solution for " << " " << queries[x] << "\n";
+        }
+        valid_subset.clear();
+    }
+    return ans;
+}
+
 void solve()
 {
-    ll n, w;
-    cin >> n >> w;
-    vector<ll> arr(n);
-    for (ll x = 0; x < n; x++)
-    {
-        cin >> arr[x];
-    }
-    vector<vector<ll>> dp(1001, vector<ll>(1e5 + 1, -1));
-    cout << rec_3(0, 0, w, arr, dp) << "\n";
+    int N, Q;
+    cin >> N >> Q;
+    vector<int> arr(N);
+    for (int i = 0; i < N; i++)
+        cin >> arr[i];
+    vector<int> queries(Q);
+    for (int i = 0; i < Q; i++)
+        cin >> queries[i];
+    auto ans = subset_queries(arr, queries);
+
+    // int n;
+    // cin >> n;
+    // vector<vector<int>> dp(n + 1, vector<int>(3, -1));
+    // vector<vector<int>> activities_score;
+    // for (int x = 0; x < n; x++)
+    // {
+    //     int score_a, score_b, score_c;
+    //     cin >> score_a >> score_b >> score_c;
+    //     activities_score.push_back({score_a, score_b, score_c});
+    // }
+    // cout << vacation(0, n, 'X', activities_score, dp) << "\n";
+
+    // vector<ll>dp(n+1,-1);
+    // cout << climbing_stairs(1, n, m,dp) << "\n";
+
+    // ll n, w;
+    // cin >> n >> w;
+    // vector<ll> arr(n);
+    // for (ll x = 0; x < n; x++)
+    // {
+    //     cin >> arr[x];
+    // }
+    // vector<vector<ll>> dp(1001, vector<ll>(1e5 + 1, -1));
+    // cout << rec_3(0, 0, w, arr, dp) << "\n";
+
     // ll n, w;
     // cin >> n >> w;
     // vector<pair<ll, ll>> arr(n);
