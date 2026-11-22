@@ -722,18 +722,312 @@ vector<vector<int>> subset_queries(vector<int> &arr, vector<int> &queries)
     }
     return ans;
 }
+// Finding lcs for a pair of string .
+int lcs(string &text1, string &text2, int idx1, int idx2, vector<vector<int>> &dp)
+{
+    // base case//
+    if (idx1 >= text1.size() || idx2 >= text2.size())
+    {
+        return 0;
+    }
+    if (dp[idx1][idx2] != -1)
+        return dp[idx1][idx2];
+    int a = INT_MIN;
+    int b = INT_MIN;
+    // if the characters are equal//
+    if (text1[idx1] == text2[idx2])
+    {
+        a = 1 + lcs(text1, text2, idx1 + 1, idx2 + 1, dp);
+    }
+    // if characters are not equal we will have 2 choices
+    // either to move idx1 or to move idx2
+    b = max(lcs(text1, text2, idx1 + 1, idx2, dp),
+            lcs(text1, text2, idx1, idx2 + 1, dp));
+    return dp[idx1][idx2] = max(a, b);
+}
+int lcs_3_strings(string &text1, string &text2, string &text3, int idx1, int idx2, int idx3, vector<vector<vector<int>>> &dp)
+{
+    // No pruning required .
+    // base case
+    if (idx1 >= text1.size() || idx2 >= text2.size() || idx3 >= text3.size())
+    {
+        return 0;
+    }
+    // Cache check
+    if (dp[idx1][idx2][idx3] != -1)
+        return dp[idx1][idx2][idx3];
+    // Compute
+    int a = INT_MIN;
+    int b = INT_MIN;
+    // if the characters are equal//
+    if (text1[idx1] == text2[idx2] && text2[idx2] == text3[idx3])
+    {
+        a = 1 + lcs_3_strings(text1, text2, text3, idx1 + 1, idx2 + 1, idx3 + 1, dp);
+    }
+    // if characters are not equal we will have 2 choices
+    // either to move idx1 or to move idx2 adding additional state (i,j,k) for the dp state
+    // holding the lcs ranging from [0..i][0..j] and [0..k] .
+    b = max(max(lcs_3_strings(text1, text2, text3, idx1 + 1, idx2, idx3, dp),
+                lcs_3_strings(text1, text2, text3, idx1, idx2 + 1, idx3, dp)),
+            lcs_3_strings(text1, text2, text3, idx1, idx2, idx3 + 1, dp));
+    // Save and return
+    return dp[idx1][idx2][idx3] = max(a, b);
+}
+int lis(int idx, vector<int> &arr, vector<int> &dp, vector<int> &dp_cnt)
+{
+    // base case
+    if (idx < 0)
+    {
+        return 0;
+    }
+    // cache check
+    if (dp[idx] != -1)
+        return dp[idx];
+    // compute
+    int ans = 1;
+    int cnt = 1;
+    for (int x = 0; x < idx; x++)
+    {
+        if (arr[x] < arr[idx])
+        {
+            int len = 1 + lis(x, arr, dp, dp_cnt);
+            if (len > ans)
+            {
+                ans = len;
+                cnt = dp_cnt[x] % MOD;
+            }
+            else if (len == ans)
+            {
+                cnt = (cnt + dp_cnt[x]) % MOD;
+            }
+        }
+    }
+    // save and return
+    dp_cnt[idx] = cnt;
+    return dp[idx] = ans;
+}
+bool check_paths(int r, int c, int n, int m)
+{
+    if (r < 0 || r >= n || c < 0 || c >= m)
+        return false;
+    return true;
+}
+int number_of_paths(int i, int j, vector<vector<int>> &grid, int k, int n, int m, vector<vector<vector<int>>> &dp)
+{
+    // pruning
+    if ((i >= n || j >= m) || k < 0)
+    {
+        return 0;
+    }
+    // base case
+    if (i == n - 1 && j == m - 1)
+    {
+        return 1;
+    }
+    // cache check
+    if (dp[i][j][k] != -1)
+        return dp[i][j][k];
+    // compute
+    // the state will be representing the state dp(i,j,k) where
+    // the number of paths to reach (i,j)th block with atleast k remaining obstacles .
+    // transitions will be to either on the basis of obstacle or not .
+    // then dp(i,j,k) = dp(i+1,j,k-1) if 1 or dp(i+1,j,k) or dp(i,j+1,k-1) or dp(i,j+1,k) respectively .
+    int cnt = 0;
+    if (check_paths(i + 1, j, n, m) && grid[i + 1][j] == 0)
+    {
+        cnt = (cnt + number_of_paths(i + 1, j, grid, k, n, m, dp)) % MOD;
+    }
+    if (check_paths(i + 1, j, n, m) && grid[i + 1][j] == 1)
+    {
+        cnt = (number_of_paths(i + 1, j, grid, k - 1, n, m, dp) + cnt) % MOD;
+    }
+    if (check_paths(i, j + 1, n, m) && grid[i][j + 1] == 0)
+    {
+        cnt = (number_of_paths(i, j + 1, grid, k, n, m, dp) + cnt) % MOD;
+    }
+    if (check_paths(i, j + 1, n, m) && grid[i][j + 1] == 1)
+    {
+        cnt = (number_of_paths(i, j + 1, grid, k - 1, n, m, dp) + cnt) % MOD;
+    }
+    // save and return
+    return dp[i][j][k] = cnt % MOD;
+}
+int witcher(int i, int j, vector<vector<int>> &grid, int k, int n, int m, vector<vector<vector<int>>> &dp)
+{
+    // pruning
+    if ((i >= n || j >= m) || k < 0)
+    {
+        return 1e9;
+    }
+    // base case
+    if (i == n - 1 && j == m - 1)
+    {
+        return 0;
+    }
+    // cache check
+    if (dp[i][j][k] != -1)
+        return dp[i][j][k];
+    // compute
+    // the state will be representing the state dp(i,j,k) where
+    // the number of paths to reach (i,j)th block with atleast k remaining obstacles .
+    // transitions will be to either on the basis of obstacle or not .
+    // then dp(i,j,k) = dp(i+1,j,k-1) if 1 or dp(i+1,j,k) or dp(i,j+1,k-1) or dp(i,j+1,k) respectively .
+    int cnt = 0;
+    if (check_paths(i + 1, j, n, m) && grid[i + 1][j] == 0)
+    {
+        cnt = (cnt + number_of_paths(i + 1, j, grid, k, n, m, dp));
+    }
+    if (check_paths(i + 1, j, n, m) && grid[i + 1][j] == 1)
+    {
+        cnt = (number_of_paths(i + 1, j, grid, k - 1, n, m, dp) + cnt);
+    }
+    if (check_paths(i, j + 1, n, m) && grid[i][j + 1] == 0)
+    {
+        cnt = (number_of_paths(i, j + 1, grid, k, n, m, dp) + cnt);
+    }
+    if (check_paths(i, j + 1, n, m) && grid[i][j + 1] == 1)
+    {
+        cnt = (number_of_paths(i, j + 1, grid, k - 1, n, m, dp) + cnt);
+    }
+    // save and return
+    return dp[i][j][k] = cnt;
+}
+int longest_common_substring(int idx_1, int idx_2, string s1, string s2, vector<vector<int>> &dp)
+{
+    if (idx_1 >= s1.length() || idx_2 >= s2.length())
+    {
+        return 0;
+    }
+    if (s1[idx_1] != s2[idx_2])
+        return 0;
+    if (dp[idx_1][idx_2] != -1)
+        return dp[idx_1][idx_2];
+    int ans = 0;
+    if (s1[idx_1] == s2[idx_2])
+    {
+        ans = max(ans, 1 + longest_common_substring(idx_1 + 1, idx_2 + 1, s1, s2, dp));
+    }
+    return dp[idx_1][idx_2] = ans;
+}
+int rec_edit_distance(string word1, string word2, int idx1, int idx2,
+                      vector<vector<int>> &dp)
+{
+    if (idx2 == word2.size())
+    {
+        return word1.size() - idx1;
+    }
 
+    if (idx1 == word1.size())
+    {
+        return word2.size() - idx2;
+    }
+    if (word1[idx1] == word2[idx2])
+        return rec_edit_distance(word1, word2, idx1 + 1, idx2 + 1, dp);
+    if (dp[idx1][idx2] != -1)
+    {
+        return dp[idx1][idx2];
+    }
+    int ans = 1e9;
+    if (word1[idx1] != word2[idx2])
+    {
+        ans =
+            1 + min(min(rec_edit_distance(word1, word2, idx1 + 1, idx2, dp),
+                        rec_edit_distance(word1, word2, idx1 + 1, idx2 + 1,
+                                          dp)),
+                    rec_edit_distance(word1, word2, idx1, idx2 + 1, dp));
+    }
+    return dp[idx1][idx2] = ans;
+}
+bool subtraction_game(int k, vector<int> &arr)
+{
+    // base case no move possible
+    // so we have reached a winning state .
+    if (k <= 0)
+        return false;
+    // cache check
+    // compute always set to winning .
+    bool ans = false;
+    for (int x = 0; x < arr.size(); x++)
+    {
+        if ((k - arr[x]) >= 0)
+        {
+            bool state = subtraction_game(k - arr[x], arr);
+            // if anytime we reach to a winning state then we will always loose on that state.
+            if (state == false)
+                return false;
+        }
+    }
+    // save and return
+    return ans;
+}
 void solve()
 {
-    int N, Q;
-    cin >> N >> Q;
-    vector<int> arr(N);
-    for (int i = 0; i < N; i++)
-        cin >> arr[i];
-    vector<int> queries(Q);
-    for (int i = 0; i < Q; i++)
-        cin >> queries[i];
-    auto ans = subset_queries(arr, queries);
+    int n, k;
+    cin >> n >> k;
+    vector<int> arr(n);
+    for (int x = 0; x < n; x++)
+        cin >> arr[x];
+    bool flag = subtraction_game(k, arr);
+    if (flag)
+    {
+        cout << "Second \n";
+    }
+    else
+    {
+        cout << "First \n";
+    }
+
+    // string s1, s2;
+    // cin >> s1 >> s2;
+    // vector<vector<int>> dp(s1.size(), vector<int>(s2.size(), -1));
+    // cout<<rec_edit_distance(s1,s2,0,0,dp)<<"\n";
+
+    // int ans = 0;
+    // vector<vector<int>> dp(s1.size() + 1, vector<int>(s2.size() + 1, -1));
+    // for (int x = 0; x < s1.size(); x++)
+    // {
+    //     for (int y = 0; y < s2.size(); y++)
+    //     {
+    //         ans = max(ans, longest_common_substring(x, y, s1, s2, dp));
+    //     }
+    // }
+    // cout << ans << "\n";
+
+    // int n, m, k;
+    // cin >> n >> m >> k;
+    // vector<vector<vector<int>>> dp(n + 1, vector<vector<int>>(m + 1, vector<int>(k + 1, -1)));
+    // vector<vector<int>> grid(n, vector<int>(m, 0));
+    // for (int x = 0; x < n; x++)
+    // {
+    //     for (int y = 0; y < m; y++)
+    //     {
+    //         cin >> grid[x][y];
+    //     }
+    // }
+    // int startK = k - grid[0][0];
+    // cout << (startK < 0 ? 0 : number_of_paths(0, 0, grid, startK, n, m, dp)) << "\n";
+
+    // int max_len = 0;
+    // int n;
+    // cin >> n;
+    // vector<int> arr(n);
+    // vector<int> dp(n + 1, -1);
+    // vector<int> dp_cnt(n + 1, 0);
+    // for (int x = 0; x < n; x++)
+    //     cin >> arr[x];
+    // for (int x = 0; x < arr.size(); x++)
+    // {
+    //     max_len = max(max_len, lis(x, arr, dp, dp_cnt));
+    // }
+    // int ans = 0;
+    // for (int x = 0; x < dp_cnt.size(); x++)
+    // {
+    //     if (dp[x] == max_len)
+    //     {
+    //         ans = (ans + dp_cnt[x])%MOD;
+    //     }
+    // }
+    // cout << ans << "\n";
 
     // int n;
     // cin >> n;
