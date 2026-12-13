@@ -1,5 +1,6 @@
 #![allow(unused)]
 #![feature(btree_cursors)]
+use std::collections::HashMap;
 use std::fmt::Debug;
 use std::io::{BufRead, Stdin, stdin};
 use std::range;
@@ -171,31 +172,54 @@ fn random_bfs(adj_list: &std::collections::HashMap<u32, Vec<u32>>, n: u64, m: u6
         queue.pop_front();
     }
 }
+fn find_mirror_exception(nums: &mut Vec<u32>) -> u32 {
+    let mut freq_map: HashMap<u32, u32> = HashMap::new();
+    for num in nums.into_iter() {
+        let entry_api = freq_map.entry(*num);
+        entry_api
+            .and_modify(|ref_entry| {
+                *ref_entry = *ref_entry + 1;
+            })
+            .or_insert(1u32);
+    }
+    // for (key,value) in freq_map{
+    //     println!("{key} : {value}");
+    // }
+    
+    1u32
+}
 fn solve(stdin: Stdin) {
     let n: u64 = InputReader::read_input(Box::from(stdin.lock()));
-    let m: u64 = InputReader::read_input(Box::from(stdin.lock()));
+    // let m: u64 = InputReader::read_input(Box::from(stdin.lock()));
 
-    let mut adj_list = std::collections::HashMap::<u32, Vec<u32>>::new();
+    // let mut adj_list = std::collections::HashMap::<u32, Vec<u32>>::new();
 
-    for i in 1..m {
+    // for i in 1..m {
+    //     let u: u32 = InputReader::read_input(Box::from(stdin.lock()));
+    //     let v: u32 = InputReader::read_input(Box::from(stdin.lock()));
+
+    //     // Pushing edges in case of undirected graph.
+    //     if let Some(val) = adj_list.get_mut(&u) {
+    //         *&val.push(v);
+    //     }
+    //     if let Some(val) = adj_list.get_mut(&v) {
+    //         *&val.push(u);
+    //     }
+    // }
+    // random_bfs(&adj_list, n, m);
+    let mut input_vec:Vec<u32> = Vec::new();
+    for i in 0..n {
         let u: u32 = InputReader::read_input(Box::from(stdin.lock()));
-        let v: u32 = InputReader::read_input(Box::from(stdin.lock()));
-
-        // Pushing edges in case of undirected graph.
-        if let Some(val) = adj_list.get_mut(&u) {
-            *&val.push(v);
-        }
-        if let Some(val) = adj_list.get_mut(&v) {
-            *&val.push(u);
-        }
+        input_vec.push(u);
+        
     }
+    find_mirror_exception(&mut input_vec);
 
-    random_bfs(&adj_list, n, m);
 }
 fn main() {
     let std_in_obj = stdin();
-    let mut t: usize = InputReader::read_input(Box::new(std_in_obj.lock()));
-    // let mut t = 1;
+    // let mut t: usize = InputReader::read_input(Box::new(std_in_obj.lock()));
+    let mut t = 1;
 
     while t >= 1 {
         solve(stdin());

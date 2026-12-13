@@ -320,63 +320,6 @@ void cses_sliding_window_sum()
         }
     }
 }
-class SegtreeNode
-{
-public:
-    ll sum;
-    SegtreeNode()
-    {
-        this->sum = 0;
-    }
-};
-SegtreeNode merge(SegtreeNode a, SegtreeNode b)
-{
-    SegtreeNode newNode = SegtreeNode();
-    newNode.sum = (a.sum + b.sum);
-    return newNode;
-}
-SegtreeNode segtree[4 * 1000001];
-void build_seg_tree(ll node, ll left_range, ll right_range, vector<ll> &v)
-{
-    if (left_range == right_range)
-    {
-        segtree[node].sum = v[left_range];
-        return;
-    }
-    ll mid = (left_range + right_range) / 2;
-    build_seg_tree(2 * node, left_range, mid, v);
-    build_seg_tree(2 * node + 1, mid + 1, right_range, v);
-    segtree[node] = merge(segtree[2 * node], segtree[2 * node + 1]);
-}
-void update_seg_tree(ll node, ll left_range, ll right_range, ll new_val, ll pos)
-{
-    if (pos < left_range || pos > right_range)
-    {
-        return;
-    }
-    if (left_range == right_range)
-    {
-        segtree[node].sum = new_val;
-        return;
-    }
-    ll mid = (left_range + right_range) / 2;
-    update_seg_tree(2 * node, left_range, mid, new_val, pos);
-    update_seg_tree(2 * node + 1, mid + 1, right_range, new_val, pos);
-    segtree[node] = merge(segtree[2 * node], segtree[2 * node + 1]);
-}
-SegtreeNode query_seg_tree(ll node, ll left_range, ll right_range, ll left_query_range, ll right_query_range)
-{
-    if (right_query_range < left_range || left_query_range > right_range)
-    {
-        return SegtreeNode();
-    }
-    if (left_range >= left_query_range && right_query_range >= right_range)
-    {
-        return segtree[node];
-    }
-    ll mid = (left_range + right_range) / 2;
-    return merge(query_seg_tree(2 * node, left_range, mid, left_query_range, right_query_range), query_seg_tree(2 * node + 1, mid + 1, right_range, left_query_range, right_query_range));
-}
 // VVIMP a variation of monotonic deque in case of negitive numbers over prefix array .
 int shortestSubarray(vector<int> &nums, int k)
 {
@@ -960,23 +903,130 @@ bool subtraction_game(int k, vector<int> &arr)
     // save and return
     return ans;
 }
+void merge_elements()
+{
+}
+class SegtreeNode
+{
+public:
+    ll sum;
+    SegtreeNode()
+    {
+        this->sum = 0;
+    }
+};
+SegtreeNode merge(SegtreeNode a, SegtreeNode b)
+{
+    SegtreeNode newNode = SegtreeNode();
+    newNode.sum = (a.sum + b.sum);
+    return newNode;
+}
+SegtreeNode segtree[4 * 1000001];
+void build_seg_tree(ll node, ll left_range, ll right_range, vector<ll> &v)
+{
+    if (left_range == right_range)
+    {
+        segtree[node].sum = v[left_range];
+        return;
+    }
+    ll mid = (left_range + right_range) / 2;
+    build_seg_tree(2 * node, left_range, mid, v);
+    build_seg_tree(2 * node + 1, mid + 1, right_range, v);
+    segtree[node] = merge(segtree[2 * node], segtree[2 * node + 1]);
+}
+void update_seg_tree(ll node, ll left_range, ll right_range, ll new_val, ll pos)
+{
+    if (pos < left_range || pos > right_range)
+    {
+        return;
+    }
+    if (left_range == right_range)
+    {
+        segtree[node].sum = new_val;
+        return;
+    }
+    ll mid = (left_range + right_range) / 2;
+    update_seg_tree(2 * node, left_range, mid, new_val, pos);
+    update_seg_tree(2 * node + 1, mid + 1, right_range, new_val, pos);
+    segtree[node] = merge(segtree[2 * node], segtree[2 * node + 1]);
+}
+SegtreeNode query_seg_tree(ll node, ll left_range, ll right_range, ll left_query_range, ll right_query_range)
+{
+    if (right_query_range < left_range || left_query_range > right_range)
+    {
+        return SegtreeNode();
+    }
+    if (left_range >= left_query_range && right_query_range >= right_range)
+    {
+        return segtree[node];
+    }
+    ll mid = (left_range + right_range) / 2;
+    return merge(query_seg_tree(2 * node, left_range, mid, left_query_range, right_query_range), query_seg_tree(2 * node + 1, mid + 1, right_range, left_query_range, right_query_range));
+}
+int longestMirrorSubsequence(vector<int> &nums)
+{
+    /*
+        What is life without a wife ?
+    */
+}
+/*
+You are given an integer array nums of length n and an integer k.
+
+Initially, updated is a copy of nums.
+
+In each step, updated is modified using nums. For each index i, independently apply the following rules:
+
+    If i > 0 and nums[i] > nums[i - 1], increment updated[i] by 1.
+    If i < n - 1 and nums[i] <= nums[i + 1], decrement updated[i] by 1.
+
+All updates are performed simultaneously, using only the values from the current array nums to determine the changes.
+
+After computing the updated array for the current step, set nums = updated for the next step.
+
+Return nums after exactly k steps.
+
+*/
+vector<int> simulateArray(vector<int> &nums, int k)
+{
+    vector<int> ans = nums;
+    while (k--)
+    {
+        vector<int> temp = ans;
+        for (int x = 0; x < ans.size(); x++)
+        {
+            if (x > 0 && temp[x] > temp[x - 1])
+                ans[x]++;
+            if (x < temp.size() - 1 && temp[x] <= temp[x + 1])
+                ans[x]--;
+        }
+    }
+    return ans;
+}
 void solve()
 {
-    int n, k;
-    cin >> n >> k;
-    vector<int> arr(n);
+    int n, q;
+    cin >> n >> q;
+    vector<ll> v(n);
     for (int x = 0; x < n; x++)
-        cin >> arr[x];
-    bool flag = subtraction_game(k, arr);
-    if (flag)
+        cin >> v[x];
+    build_seg_tree(1, 0, n - 1, v);
+    while (q--)
     {
-        cout << "Second \n";
-    }
-    else
-    {
-        cout << "First \n";
-    }
+        int q_type, i, num;
+        i--;
+        num--;
+        cin >> q_type >> i >> num;
+        if (q_type == 1)
+        {
 
+            update_seg_tree(1, 0, n - 1, num, i);
+        }
+        else if (q_type == 2)
+        {
+            int ans = query_seg_tree(1, 0, n - 1, i, num).sum;
+            cout << ans << "\n";
+        }
+    }
     // string s1, s2;
     // cin >> s1 >> s2;
     // vector<vector<int>> dp(s1.size(), vector<int>(s2.size(), -1));
