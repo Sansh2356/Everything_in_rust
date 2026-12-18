@@ -1002,273 +1002,239 @@ vector<int> simulateArray(vector<int> &nums, int k)
     }
     return ans;
 }
-void solve()
+int get_sum_digits(int num)
 {
-    int n, q;
-    cin >> n >> q;
-    vector<ll> v(n);
-    for (int x = 0; x < n; x++)
-        cin >> v[x];
-    build_seg_tree(1, 0, n - 1, v);
-    while (q--)
+    int sum = 0;
+    while (num >= 1)
     {
-        int q_type, i, num;
-        i--;
-        num--;
-        cin >> q_type >> i >> num;
-        if (q_type == 1)
+        int rem = num % 10;
+        num /= 10;
+        sum += rem;
+    }
+    return sum;
+}
+ll countPairs(vector<int> &nums, int d)
+{
+    ll cnt = 0;
+    unordered_map<int, vector<int>> m;
+    int initial_sum = get_sum_digits(nums[0]);
+    m[initial_sum].push_back(0);
+    for (int i = 1; i < nums.size(); i++)
+    {
+        int curr_sum = get_sum_digits(nums[i]);
+        int offset = i - d;
+        if (offset >= 0)
         {
-
-            update_seg_tree(1, 0, n - 1, num, i);
+            auto it = (upper_bound(m[curr_sum].begin(), m[curr_sum].end(), offset)) - m[curr_sum].begin();
+            cnt += it;
         }
-        else if (q_type == 2)
+        m[curr_sum].push_back(i);
+    }
+    return cnt;
+}
+bool primes_arr[10000001];
+// O(log log(N)) sigma N/p == 1/3+1/5+1/7 ...... *N
+//  n<=10e7
+void compute_primes()
+{
+    for (ll x = 2; x <= 10000000; x++)
+    {
+        primes_arr[x] = true;
+    }
+    primes_arr[1] = false;
+    for (ll x = 2; x <= 10000000; x++)
+    {
+        if (primes_arr[x] == true)
         {
-            int ans = query_seg_tree(1, 0, n - 1, i, num).sum;
-            cout << ans << "\n";
+            for (ll y = x * x; y <= 10000000; y += x)
+            {
+                primes_arr[y] = false;
+            }
         }
     }
-    // string s1, s2;
-    // cin >> s1 >> s2;
-    // vector<vector<int>> dp(s1.size(), vector<int>(s2.size(), -1));
-    // cout<<rec_edit_distance(s1,s2,0,0,dp)<<"\n";
+}
+int rec_longest_good_subsequence(int idx, vector<int> &nums, int diff)
+{
+    // pruning
+    // base case
+    // cache check
+    // compute
+    int ans = 1;
+    for (int x = 0; x < idx; x++)
+    {
+        if (abs(nums[x] - nums[idx]) >= diff)
+        {
+            ans = max(ans, rec_longest_good_subsequence(x, nums, diff) + 1);
+        }
+    }
+    // save and return
+    return ans;
+}
+int longest_diff_sub(vector<int> &nums, int diff)
+{
+    int ans = INT_MIN;
+    for (int x = 0; x < nums.size(); x++)
+    {
+        ans = max(ans, rec_longest_good_subsequence(x, nums, diff));
+    }
+    return ans;
+}
+int longestGoodSubsequence(vector<int> &nums)
+{
+}
+bool word_break_rec(string s, set<string> &st, int idx, vector<bool> &dp)
+{
+    // pruning
+    // base case
+    if (idx < 0)
+    {
+        return true;
+    }
+    bool ans = false;
+    // cache check
+    if (dp[idx] == true)
+        return dp[idx];
+    // compute
+    for (int x = 0; x <= idx; x++)
+    {
+        string sub = "";
+        for (int y = x; y <= idx; y++)
+            sub.push_back(s[y]);
+        if (st.count(sub))
+        {
+            ans = ans | word_break_rec(s, st, x - 1, dp);
+        }
+    }
+    // save and return
+    return dp[idx] = ans;
+}
+bool wordBreak(string s, vector<string> &wordDict)
+{
+    set<string> st;
+    vector<bool> dp(s.size() + 1, false);
+    for (auto str : wordDict)
+        st.insert(str);
+    return word_break_rec(s, st, s.size() - 1, dp);
+}
+int maximalRectangle(vector<vector<int>> &matrix)
+{
+    int n = matrix.size();
+    int m = matrix[0].size();
+    vector<vector<int>> dp(n, vector<int>(m));
 
-    // int ans = 0;
-    // vector<vector<int>> dp(s1.size() + 1, vector<int>(s2.size() + 1, -1));
-    // for (int x = 0; x < s1.size(); x++)
-    // {
-    //     for (int y = 0; y < s2.size(); y++)
-    //     {
-    //         ans = max(ans, longest_common_substring(x, y, s1, s2, dp));
-    //     }
-    // }
-    // cout << ans << "\n";
+    for (int i = 0; i < n; i++)
+    {
+        for (int j = 0; j < m; j++)
+        {
+            dp[i][j] = matrix[i][j];
+        }
+    }
 
-    // int n, m, k;
-    // cin >> n >> m >> k;
-    // vector<vector<vector<int>>> dp(n + 1, vector<vector<int>>(m + 1, vector<int>(k + 1, -1)));
-    // vector<vector<int>> grid(n, vector<int>(m, 0));
-    // for (int x = 0; x < n; x++)
-    // {
-    //     for (int y = 0; y < m; y++)
-    //     {
-    //         cin >> grid[x][y];
-    //     }
-    // }
-    // int startK = k - grid[0][0];
-    // cout << (startK < 0 ? 0 : number_of_paths(0, 0, grid, startK, n, m, dp)) << "\n";
+    int ans = 0;
 
-    // int max_len = 0;
-    // int n;
-    // cin >> n;
-    // vector<int> arr(n);
-    // vector<int> dp(n + 1, -1);
-    // vector<int> dp_cnt(n + 1, 0);
-    // for (int x = 0; x < n; x++)
-    //     cin >> arr[x];
-    // for (int x = 0; x < arr.size(); x++)
-    // {
-    //     max_len = max(max_len, lis(x, arr, dp, dp_cnt));
-    // }
-    // int ans = 0;
-    // for (int x = 0; x < dp_cnt.size(); x++)
-    // {
-    //     if (dp[x] == max_len)
-    //     {
-    //         ans = (ans + dp_cnt[x])%MOD;
-    //     }
-    // }
-    // cout << ans << "\n";
+    for (int i = 0; i < n; i++)
+    {
+        for (int j = 0; j < m; j++)
+        {
+            if (dp[i][j] != 0 && i - 1 >= 0 && j - 1 >= 0)
+            {
+                dp[i][j] =
+                    1 + min({dp[i][j - 1], dp[i - 1][j], dp[i - 1][j - 1]});
+            }
+            ans = max(ans, dp[i][j]);
+        }
+    }
 
-    // int n;
-    // cin >> n;
-    // vector<vector<int>> dp(n + 1, vector<int>(3, -1));
-    // vector<vector<int>> activities_score;
-    // for (int x = 0; x < n; x++)
-    // {
-    //     int score_a, score_b, score_c;
-    //     cin >> score_a >> score_b >> score_c;
-    //     activities_score.push_back({score_a, score_b, score_c});
-    // }
-    // cout << vacation(0, n, 'X', activities_score, dp) << "\n";
+    return ans * ans;
+}
+int minInsertions(string s)
+{
+}
+int uncommon_subsequence(string s, string t, int idx1, int idx2)
+{
+    // pruning
+    // base case
+    if (idx1 >= s.length() || idx2 >= t.length())
+    {
+        return 0;
+    }
+    // cache check
+    // compute
+    int ans = 1e9;
+    if (s[idx1] != t[idx2])
+    {
+        ans = 1 + uncommon_subsequence(s, t, idx1 + 1, idx2 + 1);
+    }
+    if (s[idx1] == t[idx2])
+    {
+        ans = min(ans, uncommon_subsequence(s, t, idx1 + 1, idx2));
+    }
+    // save and return
+    return ans;
+}
+int maxProduct(vector<int> &nums)
+{
+    int maxi = INT_MIN;
+    int prod = 1;
 
-    // vector<ll>dp(n+1,-1);
-    // cout << climbing_stairs(1, n, m,dp) << "\n";
+    for (int i = 0; i < nums.size(); i++)
+    {
+        prod *= nums[i];
+        maxi = max(prod, maxi);
+        if (prod == 0)
+            prod = 1;
+    }
+    prod = 1;
+    for (int i = nums.size() - 1; i >= 0; i--)
+    {
+        prod *= nums[i];
 
-    // ll n, w;
-    // cin >> n >> w;
-    // vector<ll> arr(n);
-    // for (ll x = 0; x < n; x++)
-    // {
-    //     cin >> arr[x];
-    // }
-    // vector<vector<ll>> dp(1001, vector<ll>(1e5 + 1, -1));
-    // cout << rec_3(0, 0, w, arr, dp) << "\n";
+        maxi = max(prod, maxi);
+        if (prod == 0)
+            prod = 1;
+    }
+    return maxi;
+}
+int rec_boxes(int l, int r, int p, vector<int> &boxes,
+              vector<vector<vector<int>>> &dp)
+{
+    // base case
+    if (l > r)
+    {
+        return 0;
+    }
+    // cache check
+    if (dp[l][r][p] != -1)
+    {
+        return dp[l][r][p];
+    }
+    // compute
+    int ans = (p + 1) * (p + 1) + rec_boxes(l + 1, r, 0, boxes, dp);
 
-    // ll n, w;
-    // cin >> n >> w;
-    // vector<pair<ll, ll>> arr(n);
-    // for (ll x = 0; x < n; x++)
-    // {
-    //     ll u, v;
-    //     cin >> u >> v;
-    //     arr[x] = {u, v};
-    // }
-    // vector<vector<ll>> dp(1001, vector<ll>(1e5 + 1, -1));
-    // cout << rec(0, 0, w, arr, dp) << "\n";
+    for (int mid = l + 1; mid <= r; mid++)
+    {
 
-    // 1 = . and 0 = #
-    // vivek_and_clicks();
-    // min_edge_wt();
-    // kruskal();
-    // remove_edges();
-    // area_perimeter_components(grid_2);
-    // infected_people();
-    // save_yourself();
-    // snake_ladders();
-    // jump_game();
-    // budget_travelling();
-    // apsp();
-    // flloyd_warshall();
-    // ll n, m;
-    // cin >> n >> m;
-    // vector<vector<ll>> edges(m);
-    // for (int x = 0; x < m; x++)
-    // {
-    //     ll u, v, c;
-    //     cin >> u >> v >> c;
-    //     edges[x] = {u, v, -c};
-    // }
-    // dist.assign(n + 1, LLONG_MAX);
-    // bellman_ford(edges, n, 1);
-    // vector<ll> temp_dist = dist;
-    // bellman_ford(edges, n, 1);
-    // vector<ll> cycle_nodes;
-    // for (int x = 1; x <= n; x++)
-    // {
-    //     // Positive cycle exists .
-    //     if (temp_dist[x] < dist[x])
-    //     {
-    //         cout << "CYCLE EXISTS \n";
-    //         cycle_nodes.push_back(x);
-    //     }
-    // }
+        if (boxes[mid] == boxes[l])
+        {
 
-    // cout << -temp_dist[n] << "\n";
+            ans = max(ans, rec_boxes(l + 1, mid - 1, 0, boxes, dp) +
+                               rec_boxes(mid, r, p + 1, boxes, dp));
+        }
+    }
+    // save and return
+    return dp[l][r][p] = ans;
+}
 
-    // burn_all();
-    // shortest_path_1();
-    // kahn();
-    // one_piece();
-    // edge_reverse();
-    // dijkstra();
-
-    // ll n, k;
-    // cin >> n >> k;
-    // vector<vector<ll>> grid(n, vector<ll>(10, 0));
-
-    // for (ll x = 0; x < n; x++)
-    // {
-    //     string s;
-    //     cin >> s;
-    //     for (int y = 0; y < s.length(); y++)
-    //     {
-    //         string sub = "";
-    //         sub.push_back(s[y]);
-    //         grid[x][y] = stoi(sub);
-    //     }
-    // }
-    // while (1)
-    // {
-    //     bool flag = false;
-    //     vector<vector<ll>> visited(n, vector<ll>(10, -1));
-    //     for (int x = 0; x < n; x++)
-    //     {
-    //         for (int y = 0; y < 10; y++)
-    //         {
-    //             if (visited[x][y] == -1 && grid[x][y] != 0)
-    //             {
-    //                 component_size = 0;
-    //                 vector<pair<int, int>> cells = vertical_grid(x, y, grid, visited);
-    //                 if (component_size >= k)
-    //                 {
-
-    //                     flag = true;
-    //                     for (auto i : cells)
-    //                     {
-    //                         grid[i.first][i.second] = 0;
-    //                     }
-    //                 }
-    //             }
-    //         }
-    //     }
-    //     if (flag == false)
-    //         break;
-    //     for (int y = 0; y < grid[0].size(); y++)
-    //     {
-    //         int move = 0;
-    //         for (int row = grid.size() - 1; row >= 0; row--)
-    //         {
-    //             if (grid[row][y] == 0)
-    //             {
-    //                 move++;
-    //             }
-    //             else if (grid[row][y] != 0 && move > 0)
-    //             {
-    //                 grid[row + move][y] = grid[row][y];
-    //                 grid[row][y] = 0;
-    //             }
-    //         }
-    //     }
-    // }
-    // for (int x = 0; x < grid.size(); x++)
-    // {
-    //     for (int y = 0; y < grid[0].size(); y++)
-    //     {
-    //         cout << grid[x][y];
-    //     }
-    //     cout << "\n";
-    // }
-    // cout << "\n";
-
-    // kahn();
-    // finding_cycles();
-    // check_cycle();
-
-    // ll n, m;
-    // cin >> n >> m;
-    // vector<bool> visited(n + 1, false);
-    // unordered_map<int, vector<int>> adj_list;
-    // for (int x = 0; x < m; x++)
-    // {
-    //     int u, v;
-    //     cin >> u >> v;
-    //     adj_list[u].push_back(v);
-    //     adj_list[v].push_back(u);
-    // }
-    // bfs(visited, adj_list);
-
-    // ll n, m;
-    // cin >> n >> m;
-    // vector<ll> v(n);
-    /*
-        m*bm - sigma bi for all i from [1,m-1] .
-        bm will be last term of subsequence taken
-        so all other terms from [1,m-1] will be lesser in index range .
-    */
-    // generate_permutations_2();
-    // solve_segmented_sieve_print();
-    // s_queens();
-    // range_xor_queries();
-    // dynamic_range_minimum_queries();
-    // cses_sliding_window_sum();
-    // impartial_gift();
-    // [1,3,6] ---> [0,1,0,0] -----> [1,2,3]
-    // [1,2,3] ---> [1,0,1] -----> []
-    // P[r]-P[l-1] = k
-    // P[r] = k+P[l-1] selecting r and checking
-    // P[l-1] = P[r]-k
-    // [1,1,1,2,2] = [1,0,0,1,0] and k = 0
-    // P[l-1] = P[r] for a,b and c all .
+int removeBoxes(vector<int> &boxes)
+{
+    int n = boxes.size();
+    vector<vector<vector<int>>> dp(
+        n, vector<vector<int>>(n, vector<int>(n + 1, -1)));
+    return rec_boxes(0, n - 1, 0, boxes, dp);
+}
+void solve()
+{
+    
 }
 int main()
 {
@@ -1276,8 +1242,8 @@ int main()
     cin.tie(0);
     cout.tie(0);
     ll t;
-    // cin >> t;
-    t = 1;
+    cin >> t;
+    // t = 1;
     while (t--)
     {
         solve();
