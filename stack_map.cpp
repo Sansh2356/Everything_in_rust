@@ -1328,50 +1328,86 @@ int countSubarrays()
     return cnt;
 }
 
-const int NELE = 1000001;
-SegtreeNode segtree[4 * NELE];
 class SegtreeNode
 {
 public:
     ll sum;
+    ll value;
     ll lazy_value;
-    ll rmax;
     ll lazy_value_sum;
-    bool lazy_flag;
+    ll lsum, rsum, max_sum;
     SegtreeNode()
     {
-        this->sum = 0;
-        this->lazy_value = 0;
-        this->rmax = 0;
-        this->lazy_flag = false;
-        this->lazy_value_sum =0;
+        sum = 0;
+        lazy_value = 0;
+        lazy_value_sum = 0;
+        value = 0;
     }
 };
 SegtreeNode merge(SegtreeNode a, SegtreeNode b)
 {
     SegtreeNode newNode = SegtreeNode();
     newNode.sum = (a.sum + b.sum);
-    newNode.rmax = max(a.rmax, b.rmax);
+    newNode.lsum = max(a.sum + b.lsum, a.lsum);
+    newNode.rsum = max(b.rsum, b.sum + a.rsum);
+    newNode.max_sum = max(max(a.max_sum, b.max_sum), a.rsum + b.lsum);
     return newNode;
 }
-void push(int idx, int l, int r)
+const int NELE = 1000001;
+SegtreeNode segtree[4 * NELE];
+void push_down(int idx, int left, int right)
 {
-    if (segtree[idx].lazy_value)
+    if (segtree[idx].lazy_value != 0)
     {
-        // Updating sum during the pushing of lazy value .
-        segtree[idx].sum += segtree[idx].lazy_value * (r - l + 1);
-        // Updating max during the pushing of lazy value .
-        segtree[idx].rmax = segtree[idx].lazy_value;
-        // It is not a leaf node then the lazy value
-        // must be persisted across the child nodes as well .
-        if (l != r)
+        // Any previous lazy sum update is not needed
+        segtree[idx * 2].lazy_value = segtree[idx].lazy_value;
+        segtree[idx * 2].lazy_value_sum = 0;
+        segtree[idx * 2 + 1].lazy_value = segtree[idx].lazy_value;
+        segtree[idx * 2 + 1].lazy_value_sum = 0;
+    }
+    else
+    {
+        // if the child needed an update of setting before lazy
+        // sum then addition is required .
+        if (segtree[idx * 2].lazy_value != 0)
         {
-            segtree[idx * 2].lazy_value = segtree[idx].lazy_value;
-            segtree[idx * 2 + 1].lazy_value = segtree[idx].lazy_value;
+            segtree[idx * 2].lazy_value += segtree[idx].lazy_value_sum;
+        }
+        else
+        {
+            segtree[idx * 2].lazy_value_sum += segtree[idx].lazy_value_sum;
+        }
+        if (segtree[idx * 2 + 1].lazy_value != 0)
+        {
+            segtree[idx * 2 + 1].lazy_value += segtree[idx].lazy_value_sum;
+        }
+        else
+        {
+            segtree[idx * 2 + 1].lazy_value_sum += segtree[idx].lazy_value_sum;
         }
     }
-    // The value has been updated the older lazy so we can reset the lazy value .
-    segtree[idx].lazy_value = 0;
+}
+void combined_push(int idx, int left, int right)
+{
+    if (left != right)
+    {
+        push_down(idx, left, right);
+    }
+    if (segtree[idx].lazy_value_sum)
+    {
+        // Updating sum during the pushing of lazy value .
+        segtree[idx].sum += segtree[idx].lazy_value_sum * (right - left + 1);
+        // The value has been updated the older lazy so we can reset the lazy value .
+        segtree[idx].lazy_value_sum = 0;
+    }
+    if (segtree[idx].lazy_value)
+    {
+        // Overwriting the new lazy value (apply)
+        segtree[idx].value = segtree[idx].lazy_value;
+        segtree[idx].sum = segtree[idx].lazy_value * (right - left + 1);
+        // Clearing the previous already applied lazy value .
+        segtree[idx].lazy_value = 0;
+    }
 }
 /*
     lazy,merge and apply inside the push operation .
@@ -1381,7 +1417,11 @@ void build_seg_tree(ll node, ll left_range, ll right_range, vector<ll> &v)
     if (left_range == right_range)
     {
         segtree[node].sum = v[left_range];
-        segtree[node].rmax = v[left_range];
+        segtree[node].lsum = v[left_range];
+        segtree[node].rsum = v[left_range];
+        segtree[node].max_sum = v[left_range];
+        segtree[node].value = v[left_range];
+
         return;
     }
     ll mid = (left_range + right_range) / 2;
@@ -1389,45 +1429,58 @@ void build_seg_tree(ll node, ll left_range, ll right_range, vector<ll> &v)
     build_seg_tree(2 * node + 1, mid + 1, right_range, v);
     segtree[node] = merge(segtree[2 * node], segtree[2 * node + 1]);
 }
-void update_seg_tree(ll node, ll left_range, ll right_range, ll new_val, ll pos)
-{
-    if (pos < left_range || pos > right_range)
-    {
-        return;
-    }
-    if (left_range == right_range)
-    {
-        segtree[node].sum = new_val;
-        return;
-    }
-    ll mid = (left_range + right_range) / 2;
-    update_seg_tree(2 * node, left_range, mid, new_val, pos);
-    update_seg_tree(2 * node + 1, mid + 1, right_range, new_val, pos);
-    segtree[node] = merge(segtree[2 * node], segtree[2 * node + 1]);
-}
 // Range updates of values .
-void update_seg_tree_range(ll node, ll left_range, ll right_range, ll new_val, ll left_update_range, ll right_update_range)
+void update_seg_tree_range(ll node, ll left_range, ll right_range, ll new_val, ll left_update_range, ll right_update_range, int q_type)
 {
-    push(node, left_range, right_range);
-    if (left_update_range < left_range || right_update_range > right_range)
+    combined_push(node, left_range, right_range);
+    // Compeletely outside interval .
+    if (left_update_range > right_range || right_update_range < left_range)
     {
         return;
     }
-    if (left_range == right_range)
+    if (left_update_range <= left_range && right_range <= right_update_range)
     {
-        segtree[node].lazy = new_val;
-        push(node, left_range, right_range);
+        if (q_type == 1)
+        {
+            segtree[node].lazy_value_sum += new_val;
+        }
+        else
+        {
+            segtree[node].lazy_value = new_val;
+        }
+        combined_push(node, left_range, right_range);
         return;
     }
     ll mid = (left_range + right_range) / 2;
-    update_seg_tree_range(2 * node, left_range, mid, new_val, left_update_range, right_update_range);
-    update_seg_tree_range(2 * node + 1, mid + 1, right_range, new_val, left_update_range, right_update_range);
+    update_seg_tree_range(2 * node, left_range, mid, new_val, left_update_range, right_update_range, q_type);
+    update_seg_tree_range(2 * node + 1, mid + 1, right_range, new_val, left_update_range, right_update_range, q_type);
     segtree[node] = merge(segtree[2 * node], segtree[2 * node + 1]);
 }
+void update_seg_tree(int node, int start, int end, int pos, ll val, vector<ll> &arr)
+{
+    // If the position is completely outside the range of the interval [start,end] .
+    if (pos > end || pos < start)
+        return;
+    // We have reached the leaf node and therefore update the value and then propagate it further .
+    if (start == end)
+    {
+        arr[pos] = val;
+        segtree[node].sum = val;
+        segtree[node].value = val;
+        segtree[node].max_sum = val;
+        segtree[node].lsum = val;
+        segtree[node].rsum = val;
 
+        return;
+    }
+    ll mid = (start + end) / 2;
+    update_seg_tree(2 * node, start, mid, pos, val, arr);
+    update_seg_tree(2 * node + 1, mid + 1, end, pos, val, arr);
+    segtree[node] = merge(segtree[2 * node], segtree[2 * node + 1]);
+}
 SegtreeNode query_seg_tree(ll node, ll left_range, ll right_range, ll left_query_range, ll right_query_range)
 {
-    push(node, left_query_range, right_query_range);
+    // combined_push(node, left_range, right_range);
     if (right_query_range < left_range || left_query_range > right_range)
     {
         return SegtreeNode();
@@ -1439,6 +1492,7 @@ SegtreeNode query_seg_tree(ll node, ll left_range, ll right_range, ll left_query
     ll mid = (left_range + right_range) / 2;
     return merge(query_seg_tree(2 * node, left_range, mid, left_query_range, right_query_range), query_seg_tree(2 * node + 1, mid + 1, right_range, left_query_range, right_query_range));
 }
+
 void solve()
 {
     int n, q;
@@ -1449,33 +1503,74 @@ void solve()
     build_seg_tree(1, 0, n - 1, arr);
     while (q--)
     {
-        int q_type;
-        cin >> q_type;
-        if (q_type == 1)
-        {
-            ll a, b, x;
-            cin >> a >> b >> x;
-            a--;
-            b--;
-            update_seg_tree_range(1, 0, n - 1, x, a, b);
-        }
-        else if (q_type == 2)
-        {
-            ll a, b, x;
-            cin >> a >> b >> x;
-            a--;
-            b--;
-            update_seg_tree_range(1, 0, n - 1, x, a, b);
-        }
-        else
-        {
-            ll a, b;
-            cin >> a >> b;
-            a--;
-            b--;
-            cout << query_seg_tree(1, 0, n - 1, a, b).sum << "\n";
-        }
+        ll k, x;
+        cin >> k >> x;
+        k--;
+        update_seg_tree(1, 0, n - 1, k, x, arr);
+        cout << max(segtree[1].max_sum,0LL) << "\n";
     }
+    // int n, q;
+    // cin >> n >> q;
+    // vector<ll> arr(n);
+    // for (int x = 0; x < n; x++)
+    //     cin >> arr[x];
+    // build_seg_tree(1, 0, n - 1, arr);
+    // while (q--)
+    // {
+    //     int q_type;
+    //     cin >> q_type;
+    //     if (q_type == 1)
+    //     {
+    //         ll idx, va;
+    //         cin >> idx >> va;
+    //         idx--;
+    //         update_seg_tree(1, 0, n - 1, idx, va, arr);
+    //     }
+    //     else
+    //     {
+    //         ll l, r;
+    //         cin >> l >> r;
+    //         l--;
+    //         r--;
+    //         cout << query_seg_tree(1, 0, n - 1, l, r).sum << "\n";
+    //     }
+    // }
+
+    // int n, q;
+    // cin >> n >> q;
+    // vector<ll> arr(n);
+    // for (int x = 0; x < n; x++)
+    //     cin >> arr[x];
+    // build_seg_tree(1, 0, n - 1, arr);
+    // while (q--)
+    // {
+    //     int q_type;
+    //     cin >> q_type;
+    //     if (q_type == 1)
+    //     {
+    //         ll a, b, x;
+    //         cin >> a >> b >> x;
+    //         a--;
+    //         b--;
+    //         update_seg_tree_range(1, 0, n - 1, x, a, b, 1);
+    //     }
+    //     else if (q_type == 2)
+    //     {
+    //         ll a, b, x;
+    //         cin >> a >> b >> x;
+    //         a--;
+    //         b--;
+    //         update_seg_tree_range(1, 0, n - 1, x, a, b, 2);
+    //     }
+    //     else
+    //     {
+    //         ll a, b;
+    //         cin >> a >> b;
+    //         a--;
+    //         b--;
+    //         cout << query_seg_tree(1, 0, n - 1, a, b).sum << "\n";
+    //     }
+    // }
 
     // int n, q;
     // cin >> n >> q;

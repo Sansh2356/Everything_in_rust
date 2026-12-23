@@ -8936,7 +8936,7 @@ void update_seg_tree(ll node, ll left_range, ll right_range, ll new_val, ll pos)
     }
     if (left_range == right_range)
     {
-        segtree[node].sum += new_val;
+        segtree[node].sum = new_val;
         return;
     }
     ll mid = (left_range + right_range) / 2;
