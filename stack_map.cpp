@@ -1627,30 +1627,226 @@ void debug_seg_tree(int n)
         cout << "\n";
     }
 }
+void kmp()
+{
+    string s;
+    cin >> s;
+    int i = 0;
+    int j = -1;
+    vector<int> kmp_arr(s.length());
+    while (i < s.length())
+    {
+        while (j != -1 && s[i] != s[j])
+            j = kmp_arr[j];
+        i++;
+        j++;
+        kmp_arr[i] = j;
+    }
+    for (auto arr : kmp_arr)
+    {
+        cout << arr << " ";
+    }
+    cout << "\n";
+    /*
+        Period and extensible period using kmp
+        i.e. the smallest possible monomer that can possibly divide the
+        entire string in equal partitions .
+    */
+}
+class Manacher
+{
+public:
+    string preprocess(string s)
+    {
+        if (s.empty())
+            return "^$";
+        string ret = "^";
+        for (int i = 0; i < s.length(); i++)
+            ret += "#" + s.substr(i, 1);
+        ret += "#$";
+        return ret;
+    }
 
+    string longestPalindrome(string s)
+    {
+        string T = preprocess(s);
+        int n = T.length();
+        vector<int> P(n);
+        int C = 0, R = 0;
+        for (int i = 1; i < n - 1; i++)
+        {
+            int i_mirror = 2 * C - i;
+            if (R > i)
+            {
+                P[i] = min(R - i, P[i_mirror]);
+            }
+            else
+            {
+                P[i] = 0;
+            }
+            while (T[i + 1 + P[i]] == T[i - 1 - P[i]])
+                P[i]++;
+
+            if (i + P[i] > R)
+            {
+                C = i;
+                R = i + P[i];
+            }
+        }
+
+        int maxLen = 1;
+        int centerIndex = 0;
+        string ans = "";
+        for (int i = 1; i < n - 1; i++)
+        {
+            if (P[i] < maxLen)
+            {
+                maxLen = P[i];
+                centerIndex = i;
+                ans = s.substr((centerIndex - 1 - maxLen) / 2, maxLen);
+            }
+        }
+
+        return ans;
+    }
+};
+class Hasher
+{
+public:
+    ll str_len;
+    string str;
+    ll prime;
+    ll mod;
+    vector<ll> hash_prefix;
+    vector<ll> p_power;
+    Hasher(string s, ll p, ll MOD)
+    {
+        this->str_len = (ll)s.size();
+        this->str = s;
+        this->prime = p;
+        this->mod = MOD;
+        hash_prefix.resize(str_len);
+        p_power.resize(str_len);
+    }
+    void precompute()
+    {
+        // Assigning the hash_prefix with the order of p^0*s[0]+p^1*s[1]+p^2*s[2] .....p^n-1*s[n-1] .
+        hash_prefix[0] = (str[0] - 'a' + 1);
+        p_power[0] = 1;
+        for (int x = 1; x < str.length(); x++)
+        {
+            hash_prefix[x] = (hash_prefix[x - 1] * prime + (str[x] - 'a' + 1)) % mod;
+            p_power[x] = (p_power[x - 1] * prime) % mod;
+        }
+    }
+    ll string_hash(int l, int r)
+    {
+        if (l == 0)
+            return hash_prefix[r];
+        ll hash_value = ((hash_prefix[r] - (p_power[r - l + 1] * hash_prefix[l - 1]) % mod) + mod) % mod;
+        return hash_value;
+    }
+};
+void string_hashing()
+{
+    string s1, s2;
+    cin >> s1 >> s2;
+    Hasher obj_1(s1, 31, 1e9 + 7);
+    Hasher obj_2(s2, 31, 1e9 + 7);
+    obj_1.precompute();
+    obj_2.precompute();
+    ll hash_2 = obj_2.string_hash(0, s2.size() - 1);
+    if (s2.length() > s1.length())
+    {
+        cout << -1 << "\n";
+        return;
+    }
+    // finding instance of s1 in s2 .
+    int start = 0;
+    for (int x = s2.size() - 1; x < s1.size(); x++)
+    {
+        cout << x << " " << start << "\n";
+        ll v1 = obj_1.string_hash(start, x);
+        if (v1 == hash_2)
+            cout << "Exists \n";
+        start++;
+    }
+}
+bool check_string_hashing_2(Hasher &obj1, Hasher &obj2, ll mid)
+{
+    // finding instance of s1 in s2 .
+    int start = 0;
+    map<ll, string> m1;
+    for (int x = mid - 1; x < obj1.str.size() && x >= 0; x++)
+    {
+        ll v1 = obj1.string_hash(start, x);
+        m1.insert({v1, obj1.str.substr(start, mid)});
+        start++;
+    }
+    start = 0;
+    for (int x = mid - 1; x < obj2.str.size() && x >= 0; x++)
+    {
+        ll v1 = obj2.string_hash(start, x);
+        if (m1.count(v1))
+        {
+            return true;
+        }
+        start++;
+    }
+    return false;
+}
+void string_hashing_2()
+{
+    string s1, s2;
+    cin >> s1 >> s2;
+    Hasher obj_1(s1, 31, 1e9 + 7);
+    Hasher obj_2(s2, 31, 1e9 + 7);
+    obj_1.precompute();
+    obj_2.precompute();
+    ll start = 1;
+    ll end = min((ll)s1.size(), (ll)s2.size());
+    int ans = 0;
+    while (start <= end)
+    {
+        ll mid = (start + end) / 2;
+        if (check_string_hashing_2(obj_1, obj_2, mid))
+        {
+            ans = mid;
+            start = mid + 1;
+        }
+        else
+        {
+            end = mid - 1;
+        }
+    }
+    cout << ans << "\n";
+}
 void solve()
 {
-    int n, q;
-    cin >> n >> q;
-    vector<ll> v(n);
-    for (int x = 0; x < n; x++)
-        cin >> v[x];
-    build_seg_tree(1, 0, n - 1, v);
-    // debug_seg_tree(n);
-    while (q--)
-    {
-        ll l, r, k;
-        cin >> l >> r >> k;
-        l--;
-        r--;
-        k--;
-        for (auto it : query_seg_tree(1, 0, n - 1, l, r).st)
-        {
-            cout << it << " ";
-        }
-        cout << "\n ------------------------- END ------------------- \n";
-        cout << *query_seg_tree(1, 0, n - 1, l, r).st.find_by_order(k) << "\n";
-    }
+    // string_hashing();
+    // string_hashing_2();
+
+    // int n, q;
+    // cin >> n >> q;
+    // vector<ll> v(n);
+    // for (int x = 0; x < n; x++)
+    //     cin >> v[x];
+    // build_seg_tree(1, 0, n - 1, v);
+    // // debug_seg_tree(n);
+    // while (q--)
+    // {
+    //     ll l, r, k;
+    //     cin >> l >> r >> k;
+    //     l--;
+    //     r--;
+    //     k--;
+    //     for (auto it : query_seg_tree(1, 0, n - 1, l, r).st)
+    //     {
+    //         cout << it << " ";
+    //     }
+    //     cout << "\n ------------------------- END ------------------- \n";
+    //     cout << *query_seg_tree(1, 0, n - 1, l, r).st.find_by_order(k) << "\n";
+    // }
 
     // int n, q;
     // cin >> n >> q;
@@ -1773,9 +1969,9 @@ void solve()
 }
 int main()
 {
-    ios_base::sync_with_stdio(false);
-    cin.tie(0);
-    cout.tie(0);
+    // ios_base::sync_with_stdio(false);
+    // cin.tie(0);
+    // cout.tie(0);
     ll t;
     // cin >> t;
     t = 1;
